@@ -31,12 +31,14 @@ const Layout = () => {
     };
 
     const navLinks = [
-        { to: '/inventory', icon: Layers, text: 'Inventory' },
-        { to: '/schedule', icon: Calendar, text: 'Schedule' },
-        { to: '/syllabus', icon: FileText, text: 'Syllabus AI' },
-        { to: '/labs', icon: BookOpen, text: 'Virtual Labs' },
-        { to: '/resources', icon: LayoutGrid, text: 'Resources' },
+        { to: '/inventory', icon: Layers, text: 'Inventory', requiresAuth: true },
+        { to: '/schedule', icon: Calendar, text: 'Schedule', requiresAuth: true },
+        { to: '/syllabus', icon: FileText, text: 'Syllabus AI', requiresAuth: true },
+        { to: '/labs', icon: BookOpen, text: 'Virtual Labs', requiresAuth: false },
+        { to: '/resources', icon: LayoutGrid, text: 'Resources', requiresAuth: false },
     ];
+
+    const visibleNavLinks = navLinks.filter((link) => !link.requiresAuth || isAuthenticated());
 
     return (
         <div className="min-h-screen bg-lab-bg text-gray-800 dark:text-gray-200 font-sans flex flex-col transition-colors duration-300">
@@ -60,7 +62,7 @@ const Layout = () => {
 
                         {/* Desktop Navigation */}
                         <div className="hidden md:flex items-center gap-1">
-                            {navLinks.map((link) => (
+                            {visibleNavLinks.map((link) => (
                                 <NavLink
                                     key={link.to}
                                     to={link.to}
@@ -127,7 +129,7 @@ const Layout = () => {
                 {mobileOpen && (
                     <div className="md:hidden absolute top-16 inset-x-0 glass shadow-glass-lg animate-fade-in-down">
                         <div className="max-w-7xl mx-auto px-4 py-4 space-y-1">
-                            {navLinks.map((link) => (
+                            {visibleNavLinks.map((link) => (
                                 <Link
                                     key={link.to}
                                     to={link.to}

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Lock, Mail, Eye, EyeOff, AlertCircle, Shield, ArrowLeft } from 'lucide-react';
 import Logo from '../assets/LabSyncLogo.svg';
@@ -13,6 +13,8 @@ const Login = () => {
 
     const { login } = useAuth();
     const navigate = useNavigate();
+    const location = useLocation();
+    const redirectTo = location.state?.from?.pathname || '/';
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -21,7 +23,7 @@ const Login = () => {
 
         try {
             await login(email, password);
-            navigate('/');
+            navigate(redirectTo, { replace: true });
         } catch (err) {
             setError(err.message || 'Login failed. Please try again.');
         } finally {
@@ -162,7 +164,7 @@ const Login = () => {
                 {/* Student Access Info */}
                 <div className="mt-6 text-center animate-fade-in-up" style={{ opacity: 0, animationDelay: '300ms' }}>
                     <p className="text-white/60 text-sm mb-2">
-                        👤 Students can browse without logging in
+                        👤 Students can browse Virtual Labs &amp; Resources without logging in
                     </p>
                     <Link
                         to="/"

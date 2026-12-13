@@ -2,8 +2,9 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import {
     Beaker, Layers, Calendar, BookOpen, FileText,
-    ArrowRight, Sparkles, Zap, Globe, ChevronRight, Code, User, Clock
+    ArrowRight, Sparkles, Zap, Globe, ChevronRight, Code, LayoutGrid
 } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
 import CyberneticGridShader from '../components/ui/cybernetic-grid-shader';
 import RadialOrbitalTimeline from '../components/ui/radial-orbital-timeline';
 import { FeatureSteps } from '../components/ui/feature-section';
@@ -67,8 +68,36 @@ const timelineData = [
     },
 ];
 
+const publicTimelineData = [
+    {
+        id: 3,
+        title: "Virtual Labs",
+        date: "Phase 1",
+        content: "vLabs IIT Bombay simulations ready for exploration anytime.",
+        category: "Learning",
+        icon: BookOpen,
+        relatedIds: [5],
+        status: "completed",
+        energy: 80,
+    },
+    {
+        id: 5,
+        title: "AI Assistant",
+        date: "Phase 2",
+        content: "Intelligent lab companion for experiments, theory, and navigation help.",
+        category: "AI",
+        icon: Sparkles,
+        relatedIds: [3],
+        status: "in-progress",
+        energy: 65,
+    },
+];
+
 const Home = () => {
-    const features = [
+    const { isAuthenticated } = useAuth();
+    const authed = isAuthenticated();
+
+    const authFeatures = [
         {
             icon: Layers,
             title: 'Inventory Tracking',
@@ -93,6 +122,9 @@ const Home = () => {
             color: 'from-cyan-500 to-blue-600',
             iconBg: 'bg-cyan-100 dark:bg-cyan-900/40 text-cyan-600 dark:text-cyan-400',
         },
+    ];
+
+    const publicFeatures = [
         {
             icon: BookOpen,
             title: 'Virtual Labs',
@@ -100,6 +132,14 @@ const Home = () => {
             link: '/labs',
             color: 'from-teal-500 to-emerald-600',
             iconBg: 'bg-teal-100 dark:bg-teal-900/40 text-teal-600 dark:text-teal-400',
+        },
+        {
+            icon: LayoutGrid,
+            title: 'Resource Hub',
+            description: 'Explore curated tools and platforms for IoT, Civic Tech, and Startups.',
+            link: '/resources',
+            color: 'from-blue-500 to-indigo-600',
+            iconBg: 'bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400',
         },
         {
             icon: Sparkles,
@@ -111,6 +151,8 @@ const Home = () => {
             isAssistant: true,
         },
     ];
+
+    const features = authed ? [...authFeatures, ...publicFeatures] : publicFeatures;
 
     const stats = [
         { label: 'Virtual Experiments', value: '500+', icon: Beaker },
@@ -164,29 +206,41 @@ const Home = () => {
 
                         {/* Subtitle */}
                         <p className="text-xl sm:text-2xl text-white/70 max-w-2xl mb-12 leading-relaxed animate-fade-in-up delay-200" style={{ opacity: 0 }}>
-                            Manage inventory, schedule labs, parse syllabi with AI, and access
-                            virtual simulations — all from one intelligent platform.
+                            {authed
+                                ? 'Manage inventory, schedule labs, parse syllabi with AI, and access virtual simulations — all from one intelligent platform.'
+                                : 'Explore virtual lab simulations, curated engineering resources, and AI lab assistance — all from one intelligent platform.'}
                         </p>
 
                         {/* CTA Buttons */}
                         <div className="flex flex-wrap gap-4 animate-fade-in-up delay-300" style={{ opacity: 0 }}>
                             <Link
-                                to="/inventory"
+                                to={authed ? '/inventory' : '/labs'}
                                 className="group inline-flex items-center gap-2.5 bg-white text-lab-primary font-bold px-10 py-5 rounded-2xl text-lg
                                            hover:bg-lab-accent-light hover:text-white transition-all duration-300
                                            shadow-lg shadow-black/20 hover:shadow-xl hover:shadow-lab-accent/30"
                             >
-                                Explore Labs
+                                {authed ? 'Explore Inventory' : 'Explore Virtual Labs'}
                                 <ArrowRight size={20} className="group-hover:translate-x-1 transition-transform" />
                             </Link>
-                            <Link
-                                to="/login"
-                                className="inline-flex items-center gap-2.5 bg-white/10 backdrop-blur-sm text-white font-semibold px-10 py-5 rounded-2xl text-lg
-                                           border border-white/20 hover:bg-white/20 transition-all duration-300"
-                            >
-                                Staff Login
-                                <ChevronRight size={20} />
-                            </Link>
+                            {authed ? (
+                                <Link
+                                    to="/schedule"
+                                    className="inline-flex items-center gap-2.5 bg-white/10 backdrop-blur-sm text-white font-semibold px-10 py-5 rounded-2xl text-lg
+                                               border border-white/20 hover:bg-white/20 transition-all duration-300"
+                                >
+                                    View Schedule
+                                    <ChevronRight size={20} />
+                                </Link>
+                            ) : (
+                                <Link
+                                    to="/login"
+                                    className="inline-flex items-center gap-2.5 bg-white/10 backdrop-blur-sm text-white font-semibold px-10 py-5 rounded-2xl text-lg
+                                               border border-white/20 hover:bg-white/20 transition-all duration-300"
+                                >
+                                    Staff Login
+                                    <ChevronRight size={20} />
+                                </Link>
+                            )}
                         </div>
                     </div>
 
@@ -270,11 +324,11 @@ const Home = () => {
             {/* ===== Getting Started (FeatureSteps) ===== */}
             <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
                 <FeatureSteps
-                    features={[
+                    features={authed ? [
                         {
                             step: 'Step 1',
                             title: 'Browse Lab Inventory',
-                            content: 'Search equipment across all labs in real-time. Check availability, quantities, and locations — no login required.',
+                            content: 'Search equipment across all labs in real-time. Check availability, quantities, and locations.',
                             image: '/step1-inventory.png',
                         },
                         {
@@ -288,6 +342,25 @@ const Home = () => {
                             title: 'Run Virtual Simulations',
                             content: 'Access IIT Bombay vLabs experiments directly linked to your syllabus. Learn, practice, and validate anywhere.',
                             image: '/step3-virtual-lab.png',
+                        },
+                    ] : [
+                        {
+                            step: 'Step 1',
+                            title: 'Run Virtual Simulations',
+                            content: 'Access IIT Bombay vLabs experiments directly linked to your subjects. Learn, practice, and validate anywhere.',
+                            image: '/step3-virtual-lab.png',
+                        },
+                        {
+                            step: 'Step 2',
+                            title: 'Explore Resource Hub',
+                            content: 'Discover curated PCB design, simulation, civic tech, and prototyping tools — no login required.',
+                            image: '/step1-inventory.png',
+                        },
+                        {
+                            step: 'Step 3',
+                            title: 'Ask the AI Lab Assistant',
+                            content: 'Get instant guidance on lab procedures, equipment setup, and safety precautions anytime.',
+                            image: '/step2-schedule.png',
                         },
                     ]}
                     title="Get Started in 3 Steps"
@@ -305,7 +378,7 @@ const Home = () => {
                     </p>
                 </div>
                 <div className="glass-card overflow-hidden">
-                    <RadialOrbitalTimeline timelineData={timelineData} />
+                    <RadialOrbitalTimeline timelineData={authed ? timelineData : publicTimelineData} />
                 </div>
             </section>
 
@@ -320,28 +393,39 @@ const Home = () => {
 
                     <div className="relative z-10">
                         <h2 className="text-3xl sm:text-4xl font-bold text-white mb-4">
-                            Ready to Modernize Your Lab?
+                            {authed ? 'Ready to Modernize Your Lab?' : 'Ready to Explore Virtual Labs?'}
                         </h2>
                         <p className="text-white/70 text-lg max-w-xl mx-auto mb-8">
-                            Students can browse freely. Staff members can log in to manage inventory,
-                            schedules, and AI-powered syllabus tools.
+                            {authed
+                                ? 'Manage lab inventory, book conflict-free schedules, and parse syllabi with AI.'
+                                : 'Students can explore Virtual Labs and Resources freely. Log in to unlock lab management tools.'}
                         </p>
                         <div className="flex flex-wrap justify-center gap-4">
                             <Link
-                                to="/inventory"
+                                to={authed ? '/inventory' : '/labs'}
                                 className="group inline-flex items-center gap-2 bg-white text-lab-primary font-bold px-8 py-4 rounded-2xl
                                            hover:bg-gray-100 transition-all duration-300 shadow-lg"
                             >
-                                Browse as Student
+                                {authed ? 'Open Inventory' : 'Browse as Student'}
                                 <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
                             </Link>
-                            <Link
-                                to="/login"
-                                className="inline-flex items-center gap-2 bg-white/10 text-white font-semibold px-8 py-4 rounded-2xl
-                                           border border-white/20 hover:bg-white/20 transition-all duration-300"
-                            >
-                                Staff Login
-                            </Link>
+                            {authed ? (
+                                <Link
+                                    to="/schedule"
+                                    className="inline-flex items-center gap-2 bg-white/10 text-white font-semibold px-8 py-4 rounded-2xl
+                                               border border-white/20 hover:bg-white/20 transition-all duration-300"
+                                >
+                                    View Schedule
+                                </Link>
+                            ) : (
+                                <Link
+                                    to="/login"
+                                    className="inline-flex items-center gap-2 bg-white/10 text-white font-semibold px-8 py-4 rounded-2xl
+                                               border border-white/20 hover:bg-white/20 transition-all duration-300"
+                                >
+                                    Staff Login
+                                </Link>
+                            )}
                         </div>
                     </div>
                 </div>

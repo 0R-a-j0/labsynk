@@ -162,7 +162,7 @@ const SchedulePage = () => {
     const handleDelete = async (id) => {
         if (!window.confirm('Remove this booking?')) return;
         try {
-            await fetch(`http://127.0.0.1:8000/schedule/${id}`, { method: 'DELETE' });
+            await api.deleteSchedule(id);
             fetchSchedules();
         } catch (err) { console.error(err); }
     };

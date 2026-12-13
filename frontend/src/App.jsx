@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useLocation, Link } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { LenisProvider } from './components/LenisProvider';
@@ -14,9 +14,10 @@ import ResourceHub from './pages/ResourceHub';
 import Login from './pages/Login';
 import { Shield } from 'lucide-react';
 
-// Protected route component for admin pages
-const ProtectedRoute = ({ children, requiredRole = 'assistant' }) => {
-  const { loading, hasRole } = useAuth();
+// Protected route component for authenticated / role-restricted pages
+const ProtectedRoute = ({ children, requiredRole = null }) => {
+  const { loading, isAuthenticated, hasRole } = useAuth();
+  const location = useLocation();
 
   if (loading) {
     return (
@@ -26,7 +27,11 @@ const ProtectedRoute = ({ children, requiredRole = 'assistant' }) => {
     );
   }
 
-  if (!hasRole(requiredRole)) {
+  if (!isAuthenticated()) {
+    return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  if (requiredRole && !hasRole(requiredRole)) {
     return (
       <div className="text-center py-20">
         <h1 className="text-2xl font-bold text-gray-800 dark:text-gray-200 mb-4">
@@ -36,9 +41,9 @@ const ProtectedRoute = ({ children, requiredRole = 'assistant' }) => {
         <p className="text-gray-500 dark:text-gray-400">
           You need to be logged in as {requiredRole} or higher to access this page.
         </p>
-        <a href="/login" className="text-lab-primary dark:text-lab-accent hover:underline mt-4 inline-block">
-          Go to Login
-        </a>
+        <Link to="/" className="text-lab-primary dark:text-lab-accent hover:underline mt-4 inline-block">
+          Go to Home
+        </Link>
       </div>
     );
   }
@@ -55,11 +60,32 @@ function AppRoutes() {
       {/* Main layout routes */}
       <Route path="/" element={<Layout />}>
         <Route index element={<Home />} />
-        <Route path="inventory" element={<Inventory />} />
-        <Route path="schedule" element={<SchedulePage />} />
+        <Route
+          path="inventory"
+          element={
+            <ProtectedRoute>
+              <Inventory />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="schedule"
+          element={
+            <ProtectedRoute>
+              <SchedulePage />
+            </ProtectedRoute>
+          }
+        />
         <Route path="labs" element={<VirtualLabs />} />
         <Route path="resources" element={<ResourceHub />} />
-        <Route path="syllabus" element={<Syllabus />} />
+        <Route
+          path="syllabus"
+          element={
+            <ProtectedRoute>
+              <Syllabus />
+            </ProtectedRoute>
+          }
+        />
         <Route
           path="admin"
           element={

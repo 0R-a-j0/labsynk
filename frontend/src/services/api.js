@@ -90,14 +90,22 @@ export const api = {
     },
 
     // ====== Inventory API ======
-    getInventory: async (skip = 0, limit = 100) => {
-        const response = await fetch(`${API_URL}/inventory/?skip=${skip}&limit=${limit}`);
+    getInventory: async (skip = 0, limit = 100, filters = {}) => {
+        const params = new URLSearchParams({ skip, limit });
+        if (filters.collegeId) params.append('college_id', filters.collegeId);
+        if (filters.departmentId) params.append('department_id', filters.departmentId);
+        if (filters.subject) params.append('subject', filters.subject);
+        const response = await fetch(`${API_URL}/inventory/?${params.toString()}`, {
+            headers: getAuthHeader(),
+        });
         if (!response.ok) throw new Error('Failed to fetch inventory');
         return response.json();
     },
 
     searchInventory: async (query) => {
-        const response = await fetch(`${API_URL}/inventory/search?q=${query}`);
+        const response = await fetch(`${API_URL}/inventory/search?q=${encodeURIComponent(query)}`, {
+            headers: getAuthHeader(),
+        });
         if (!response.ok) throw new Error('Failed to search inventory');
         return response.json();
     },
@@ -105,7 +113,7 @@ export const api = {
     createItem: async (item) => {
         const response = await fetch(`${API_URL}/inventory/`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
             body: JSON.stringify(item),
         });
         if (!response.ok) throw new Error('Failed to create item');
@@ -115,15 +123,26 @@ export const api = {
     updateItem: async (id, item) => {
         const response = await fetch(`${API_URL}/inventory/${id}`, {
             method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
             body: JSON.stringify(item),
         });
         if (!response.ok) throw new Error('Failed to update item');
         return response.json();
     },
 
+    deleteItem: async (id) => {
+        const response = await fetch(`${API_URL}/inventory/${id}`, {
+            method: 'DELETE',
+            headers: getAuthHeader(),
+        });
+        if (!response.ok) throw new Error('Failed to delete item');
+        return response.json();
+    },
+
     getSchedules: async () => {
-        const response = await fetch(`${API_URL}/schedule/`);
+        const response = await fetch(`${API_URL}/schedule/`, {
+            headers: getAuthHeader(),
+        });
         if (!response.ok) throw new Error('Failed to fetch schedules');
         return response.json();
     },
@@ -131,7 +150,7 @@ export const api = {
     createSchedule: async (schedule) => {
         const response = await fetch(`${API_URL}/schedule/`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
             body: JSON.stringify(schedule),
         });
         if (!response.ok) {
@@ -141,8 +160,19 @@ export const api = {
         return response.json();
     },
 
+    deleteSchedule: async (id) => {
+        const response = await fetch(`${API_URL}/schedule/${id}`, {
+            method: 'DELETE',
+            headers: getAuthHeader(),
+        });
+        if (!response.ok) throw new Error('Failed to delete schedule');
+        return response.json();
+    },
+
     getLabRooms: async () => {
-        const response = await fetch(`${API_URL}/schedule/rooms`);
+        const response = await fetch(`${API_URL}/schedule/rooms`, {
+            headers: getAuthHeader(),
+        });
         if (!response.ok) throw new Error('Failed to fetch lab rooms');
         return response.json();
     },
@@ -152,6 +182,7 @@ export const api = {
         formData.append('file', file);
         const response = await fetch(`${API_URL}/syllabus/upload`, {
             method: 'POST',
+            headers: getAuthHeader(),
             body: formData,
         });
         if (!response.ok) {
@@ -164,7 +195,7 @@ export const api = {
     manualSyllabus: async (data) => {
         const response = await fetch(`${API_URL}/syllabus/manual`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', ...getAuthHeader() },
             body: JSON.stringify(data),
         });
         if (!response.ok) throw new Error('Failed to process manual syllabus');

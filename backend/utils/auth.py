@@ -105,6 +105,18 @@ def get_current_user_optional(
         return None
 
 
+def require_authenticated_user(
+    current_user: Optional[User] = Depends(get_current_user)
+) -> User:
+    """Require any authenticated user regardless of role."""
+    if current_user is None:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authentication required"
+        )
+    return current_user
+
+
 # ====== Role-Based Access Control ======
 
 ROLE_HIERARCHY = {

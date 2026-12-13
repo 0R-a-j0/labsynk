@@ -6,6 +6,7 @@ from datetime import datetime
 
 import models, schemas
 from database import get_db
+from utils.auth import require_authenticated_user, require_assistant
 
 router = APIRouter(
     prefix="/schedule",
@@ -13,7 +14,12 @@ router = APIRouter(
 )
 
 @router.get("/", response_model=List[schemas.Schedule])
-def read_schedules(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
+def read_schedules(
+    skip: int = 0,
+    limit: int = 100,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(require_authenticated_user),
+):
     # Auto-delete past schedules (lazy cleanup)
     now = datetime.now()
     db.query(models.Schedule).filter(models.Schedule.end_time < now).delete(synchronize_session=False)
@@ -22,7 +28,10 @@ def read_schedules(skip: int = 0, limit: int = 100, db: Session = Depends(get_db
     return db.query(models.Schedule).offset(skip).limit(limit).all()
 
 @router.get("/rooms", response_model=List[str])
-def get_lab_rooms(db: Session = Depends(get_db)):
+def get_lab_rooms(
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(require_authenticated_user),
+):
     """Get distinct lab rooms that have been used/scheduled"""
     # Fetch distinct lab_room values where it's not null
     rooms = db.query(models.Schedule.lab_room).distinct().filter(models.Schedule.lab_room != None).all()
@@ -30,7 +39,11 @@ def get_lab_rooms(db: Session = Depends(get_db)):
     return [r[0] for r in rooms if r[0]]
 
 @router.post("/", response_model=schemas.Schedule)
-def create_schedule(schedule: schemas.ScheduleCreate, db: Session = Depends(get_db)):
+def create_schedule(
+    schedule: schemas.ScheduleCreate,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(require_authenticated_user),
+):
     # Conflict Detection Logic
     # Check if there is any existing schedule for the same lab that overlaps with the requested time
     conflict = db.query(models.Schedule).filter(
@@ -48,14 +61,21 @@ def create_schedule(schedule: schemas.ScheduleCreate, db: Session = Depends(get_
             detail=f"Time slot conflict! Lab '{schedule.lab_name}' is already booked from {conflict.start_time} to {conflict.end_time}."
         )
 
-    db_schedule = models.Schedule(**schedule.dict())
+    schedule_data = schedule.dict()
+    if schedule_data.get("booked_by_id") is None:
+        schedule_data["booked_by_id"] = current_user.id
+    db_schedule = models.Schedule(**schedule_data)
     db.add(db_schedule)
     db.commit()
     db.refresh(db_schedule)
     return db_schedule
 
 @router.delete("/{schedule_id}")
-def delete_schedule(schedule_id: int, db: Session = Depends(get_db)):
+def delete_schedule(
+    schedule_id: int,
+    db: Session = Depends(get_db),
+    current_user: models.User = Depends(require_assistant()),
+):
     db_schedule = db.query(models.Schedule).filter(models.Schedule.id == schedule_id).first()
     if db_schedule is None:
         raise HTTPException(status_code=404, detail="Schedule not found")

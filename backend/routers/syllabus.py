@@ -1,7 +1,9 @@
-from fastapi import APIRouter, UploadFile, File, HTTPException, status
+from fastapi import APIRouter, Depends, UploadFile, File, HTTPException, status
 from typing import List
 from services import syllabus_service
 from pydantic import BaseModel
+import models
+from utils.auth import require_authenticated_user
 
 router = APIRouter(
     prefix="/syllabus",
@@ -36,7 +38,10 @@ class SyllabusTopic(BaseModel):
     simulation_links: List[SimulationLink]
 
 @router.post("/upload", response_model=SyllabusResponse)
-async def upload_syllabus(file: UploadFile = File(...)):
+async def upload_syllabus(
+    file: UploadFile = File(...),
+    current_user: models.User = Depends(require_authenticated_user),
+):
     if not file.filename.endswith(".pdf"):
         raise HTTPException(status_code=400, detail="Only PDF files are allowed")
     
@@ -93,7 +98,10 @@ async def upload_syllabus(file: UploadFile = File(...)):
     }
 
 @router.post("/manual", response_model=List[SyllabusTopic])
-async def manual_syllabus(data: dict):
+async def manual_syllabus(
+    data: dict,
+    current_user: models.User = Depends(require_authenticated_user),
+):
     # Expected data: {"topics": ["Exp 1", "Exp 2"], "subject": "..."}
     topics = data.get("topics", [])
     if not topics:
